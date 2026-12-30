@@ -10,7 +10,7 @@ the DarwinBoot XNU loader.
 | Part | Source | Status |
 | --- | --- | --- |
 | DSC/FDF skeleton, APRIORI.inc, DXE.inc, RAW.inc, MemoryMapLib, ConfigurationMapLib | RiverKawa271828/uefi-m2381 `Platforms/Meizu/m2381Pkg` (2026-10-30) | Meizu 20 boots with it |
-| Panel 1264x2780, SMBIOS, SpmiResetDxe, FdtBlob name | leluo123/m2468-uefi `Platforms/Meizu/m2468Pkg` | Linux boots with it on m2468 |
+| Panel 1264x2780, SMBIOS, FdtBlob name | leluo123/m2468-uefi `Platforms/Meizu/m2468Pkg` | Linux boots with it on m2468 |
 | `UniXNUPkg/*`, `DarwinBootPkg/*` in the DSC and FDF | UniXNU firmware integration guide; sheng and m2381 packages | builds on sheng and m2381 |
 | `UfsWakeDxe` | m2381Pkg (earlier revision) | in the tree, not in the volume: the 2026-10-30 m2381 package does not list it |
 
@@ -29,10 +29,24 @@ One choice differs from leluo123's m2468 package on purpose:
   SPMI arbiter it never configured; "PmicDxe 崩溃会挡住后续一切 — 先关 PmicDxe"). His working
   package keeps `PmicDxe` out of DXE.inc and APRIORI.inc; this package now does the same.
   The Meizu 20 package keeps `PmicDxeLa` in and boots, so the difference is in the ABL handover,
-  not in the driver. Cost: no `PmicGpioProtocol`, so button input in UEFI depends on how
-  `ButtonsDxe` behaves without it (leluo123's note says it faults; to be seen in boot 2).
-  leluo123's `SpmiResetDxe` is only a register probe that logs through DEBUG; it does not
-  configure the arbiter.
+  not in the driver. Cost: no `PmicGpioProtocol`. leluo123's note that `ButtonsDxe` faults
+  without it is stale for this package: in boot 2 (2026-12-30) the whole apriori list ran,
+  `ButtonsDxe` included, with no exception.
+- `SpmiResetDxe` is gone from the package (boot 2 of 2026-12-30): the probe's read of the SPMI
+  channel registers at `0x0C500008` takes a synchronous external abort (ESR 0x96000010, FAR
+  0xC500008; the core and cnfg reads before it did not fault), and the DXE exception handler
+  ends in `CpuDeadLoop`, so nothing after it ran: the drivers outside the apriori list, BDS
+  and the UniXNU menu never started. That read is also the direct proof that the arbiter is
+  not usable in the state the ABL leaves it.
+
+## Reading the on-screen log
+
+Silicium's `FrameBufferSerialPortLib` does not scroll: when the panel is full it wraps to the
+top and overwrites the oldest lines, clearing the line it writes and the next one. A photo of
+the panel is therefore a ring: the lines below the blank separator are the oldest, read down
+to the bottom edge, then continue from the top edge down to the blank line for the newest.
+About 115 lines of 70 characters fit (1264x2780, font scale 2). Photograph the whole panel in
+two overlapping halves; a photo of the lower part alone shows the oldest lines.
 
 ## Vendor binaries pin
 

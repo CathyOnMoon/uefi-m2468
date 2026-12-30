@@ -102,9 +102,6 @@
   #
   # Board drivers
   #
-  # SPMI arbiter probe / cleanup (runs before SPMIDxe; leluo123/m2468-uefi)
-  m2468Pkg/Drivers/SpmiResetDxe/SpmiResetDxe.inf
-
   # UniXNU boot manager, boot option registrar, XNU loader, initrd block device
   # and the QR log exporter (Advanced Logger not integrated yet; AdvancedLogDxe is
   # listed once that is). The XNU loader is part of the firmware: a driver loaded

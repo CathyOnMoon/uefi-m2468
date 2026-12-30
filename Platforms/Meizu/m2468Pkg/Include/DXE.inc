@@ -59,9 +59,9 @@
   INF Binaries/mars/QcomPkg/Drivers/ClockDxe/ClockDxe.inf
   INF Binaries/mars/QcomPkg/Drivers/SPMIDxe/SPMIDxe.inf
 
-  # SPMI arbiter probe (leluo123/m2468-uefi): logs the channel ownership registers
-  # through DEBUG so the crash handler shows them if ButtonsDxe faults.
-  INF m2468Pkg/Drivers/SpmiResetDxe/SpmiResetDxe.inf
+  # No SPMI arbiter probe here: leluo123's SpmiResetDxe reads 0x0C500008, which takes a
+  # synchronous external abort on this phone, and the exception handler dead-loops (boot 2 of
+  # 2026-12-30: everything after the apriori list stopped at it). PORTING.md has the details.
   INF Binaries/mars/QcomPkg/Drivers/ICBDxe/ICBDxe.inf
   INF Binaries/mars/QcomPkg/Drivers/SmemDxe/SmemDxe.inf
   INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
