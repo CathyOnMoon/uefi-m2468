@@ -29,9 +29,12 @@ One choice differs from leluo123's m2468 package on purpose:
   SPMI arbiter it never configured; "PmicDxe 崩溃会挡住后续一切 — 先关 PmicDxe"). His working
   package keeps `PmicDxe` out of DXE.inc and APRIORI.inc; this package now does the same.
   The Meizu 20 package keeps `PmicDxeLa` in and boots, so the difference is in the ABL handover,
-  not in the driver. Cost: no `PmicGpioProtocol`. leluo123's note that `ButtonsDxe` faults
-  without it is stale for this package: in boot 2 (2026-12-30) the whole apriori list ran,
-  `ButtonsDxe` included, with no exception.
+  not in the driver. Cost: no PMIC protocols at all. The prebuilt `ButtonsDxe` is in the apriori
+  list but is never dispatched: its DEPEX needs `4BC5C6D7-…` and `9BA45B66-…`, which only
+  `PmicDxeLa` installs (artifact analysis of 2026-12-30), and the driver reads the keys from
+  the PMIC SDAM over SPMI. Boot 3 therefore shows `[Bds] Connect ConIn failed - Not Found!!!`
+  and the menu has no key input; leluo123's note that the driver faults without
+  `PmicGpioProtocol` is not what happens here - it does not run.
 - `SpmiResetDxe` is gone from the package (boot 2 of 2026-12-30): the probe's read of the SPMI
   channel registers at `0x0C500008` takes a synchronous external abort (ESR 0x96000010, FAR
   0xC500008; the core and cnfg reads before it did not fault), and the DXE exception handler
