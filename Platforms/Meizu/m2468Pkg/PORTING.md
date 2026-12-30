@@ -14,12 +14,25 @@ the DarwinBoot XNU loader.
 | `UniXNUPkg/*`, `DarwinBootPkg/*` in the DSC and FDF | UniXNU firmware integration guide; sheng and m2381 packages | builds on sheng and m2381 |
 | `UfsWakeDxe` | m2381Pkg (earlier revision) | in the tree, not in the volume: the 2026-10-30 m2381 package does not list it |
 
-Two choices differ from leluo123's m2468 package on purpose:
+One choice differs from leluo123's m2468 package on purpose:
 
-- `PmicDxeLa` stays in the volume. leluo123 disabled it for debugging, and his own
-  `SpmiResetDxe.inf` notes that `ButtonsDxe` faults without `PmicGpioProtocol`.
 - `PcdDebugPrintErrorLevel` is `0x80001846` (m2381 recipe) rather than `0xFFFFFFFF`, so the
   on-screen log stays readable.
+
+## Vendor driver notes
+
+- `PmicDxeLa` is out of the volume (boot 1 of 2026-12-30, stage E4): the firmware gets through
+  SEC and the DXE core, then `PmicDxe.dll` calls into `SPMI.dll` and dies with a synchronous
+  exception at `0xC46BD840` (SPMI.dll+0x3840; image lines `SPMI/SPMI/EB/LA/SPMI.inf(258)`,
+  `PmicDxe/LA/PmicDxe.inf(4452)`, `DxeMain.inf(2463)`), and the log stays on the panel. This
+  is the crash leluo123 documented for this phone (`04_突破报告`: the m2468 ABL hands over an
+  SPMI arbiter it never configured; "PmicDxe 崩溃会挡住后续一切 — 先关 PmicDxe"). His working
+  package keeps `PmicDxe` out of DXE.inc and APRIORI.inc; this package now does the same.
+  The Meizu 20 package keeps `PmicDxeLa` in and boots, so the difference is in the ABL handover,
+  not in the driver. Cost: no `PmicGpioProtocol`, so button input in UEFI depends on how
+  `ButtonsDxe` behaves without it (leluo123's note says it faults; to be seen in boot 2).
+  leluo123's `SpmiResetDxe` is only a register probe that logs through DEBUG; it does not
+  configure the arbiter.
 
 ## Vendor binaries pin
 
@@ -67,7 +80,7 @@ committed; `FdtBlob/Source.txt` explains how the device repository fetches it be
 
 ## Verification report
 
-Nothing is verified on the device yet. Record, in this order: the FD size and module list of
+Boot 1 (2026-12-30, boot_b, image of CI run 52681280841): SEC and DXE core run, debug text on the splash framebuffer, crash in PmicDxeLa -> SPMIDxe (see above). Flashing boot_b resets slot b to retry-count 7 and clears its unbootable flag. Record, in this order: the FD size and module list of
 the first build, the first boot (firmware text or UniXNU menu on the panel), the firmware log
 (QR export once the Advanced Logger is integrated), the UFS read of the `rawdump` payload
 volume, and the DarwinBoot handoff.

@@ -38,7 +38,10 @@ APRIORI DXE {
 
   INF MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystemRuntimeDxe.inf
 
-  INF Binaries/mars/QcomPkg/Drivers/PmicDxe/PmicDxeLa.inf
+  # PmicDxeLa off: on the m2468 the ABL hands over an unconfigured SPMI arbiter and the
+  # driver dies inside SPMIDxe (synchronous exception, boot 1 of 2026-12-30; leluo123
+  # 04_突破报告). leluo123's working m2468Pkg keeps it out; the Meizu 20 keeps it in.
+  # INF Binaries/mars/QcomPkg/Drivers/PmicDxe/PmicDxeLa.inf
 
   INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
   INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
