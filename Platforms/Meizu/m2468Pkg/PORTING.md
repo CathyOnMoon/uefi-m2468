@@ -21,6 +21,16 @@ Two choices differ from leluo123's m2468 package on purpose:
 - `PcdDebugPrintErrorLevel` is `0x80001846` (m2381 recipe) rather than `0xFFFFFFFF`, so the
   on-screen log stays readable.
 
+## Vendor binaries pin
+
+The `Binaries` submodule (Project-Silicium/Device-Binaries) is pinned to `036ba9f7`, the
+revision of uefi-m2381, not to uefi-sheng's `a1501e0c`: at `a1501e0c` the `mars/` directory is
+gone (Device-Binaries was reorganised; sheng now takes its drivers from `Binaries/sheng`), and
+the EDK II build stops at the first missing `Binaries/mars/.../EnvDxe.inf` (first CI run of
+this package, 2026-12-30). All 96 `Binaries/mars` paths this package references exist at
+`036ba9f7`. The other five submodules keep the uefi-sheng pins, which are identical to the
+m2381 ones. Re-evaluate the pin when this package moves to the source-built QcomPkg drivers.
+
 ## Memory and firmware inputs
 
 The static memory map is the m2381 one: UEFI stack at `0xA7000000-0xA7F00000`, the 3 MiB FD at
