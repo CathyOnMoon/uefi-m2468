@@ -1,0 +1,63 @@
+# m2468 firmware platform
+
+Meizu 21 Note (m2468, M468Q), Qualcomm SM8550 (Kailua). The platform uses the Kailua package
+support (`KailuaPkg/KailuaPkg.dsc.inc`) and the SM8550 vendor DXE drivers of `Binaries/mars`.
+UniXNU supplies the boot application, the boot option registrar, the initrd block device and
+the DarwinBoot XNU loader.
+
+## Where the package comes from
+
+| Part | Source | Status |
+| --- | --- | --- |
+| DSC/FDF skeleton, APRIORI.inc, DXE.inc, RAW.inc, MemoryMapLib, ConfigurationMapLib | RiverKawa271828/uefi-m2381 `Platforms/Meizu/m2381Pkg` (2026-10-30) | Meizu 20 boots with it |
+| Panel 1264x2780, SMBIOS, SpmiResetDxe, FdtBlob name | leluo123/m2468-uefi `Platforms/Meizu/m2468Pkg` | Linux boots with it on m2468 |
+| `UniXNUPkg/*`, `DarwinBootPkg/*` in the DSC and FDF | UniXNU firmware integration guide; sheng and m2381 packages | builds on sheng and m2381 |
+| `UfsWakeDxe` | m2381Pkg (earlier revision) | in the tree, not in the volume: the 2026-10-30 m2381 package does not list it |
+
+Two choices differ from leluo123's m2468 package on purpose:
+
+- `PmicDxeLa` stays in the volume. leluo123 disabled it for debugging, and his own
+  `SpmiResetDxe.inf` notes that `ButtonsDxe` faults without `PmicGpioProtocol`.
+- `PcdDebugPrintErrorLevel` is `0x80001846` (m2381 recipe) rather than `0xFFFFFFFF`, so the
+  on-screen log stays readable.
+
+## Memory and firmware inputs
+
+The static memory map is the m2381 one: UEFI stack at `0xA7000000-0xA7F00000`, the 3 MiB FD at
+`0xA7100000`, the kernel window `0xA8000000+0x10000000`, display reserved
+`0xB8000000+0x2B00000`, TZApps `0xD8800000+0x7400000`. It lists three stock no-map regions
+inside the RamManagerDxe gap (`ADSP MHI 0x81F00000`, `Global Sync 0x82600000`,
+`TZ Stat 0x82700000`): without them an EFI allocation can land on an XPU-fenced page and die
+with a synchronous external abort (m2381 observation, 2026-10-30). Whether the m2468 runtime
+tree carries the same three regions is to be confirmed from its own device tree.
+
+Runtime memory banks and reserved regions of m2468 (from the bootloader-filled tree of the
+mainline Linux port) are recorded in the device repository (`docs/HARDWARE.md`,
+`dts/m2468.dts`).
+
+## Display
+
+`USE_CUSTOM_DISPLAY_DRIVER = 0`: the bootloader leaves the splash framebuffer scanning out and
+`SimpleFbDxe` publishes GOP on it (`PcdFrameBufferWidth 1264`, `PcdFrameBufferHeight 2780`,
+32 bpp). `SerialPortLib` is `FrameBufferSerialPortLib`, so the firmware log is drawn on the
+panel. The Tianma ILI7838E panel needs no re-initialization as long as this scanout is kept.
+
+## Boot image
+
+`Resources/Configs/m2468.toml`: BootShim requires the ARM64 kernel header, the Gunyah
+watchdog stays disabled (`disable_gunyah_watchdog = true`), the kernel field is gzip, no device
+tree is appended (`append_dtb = false`: the Meizu ABL supplies its own tree), boot header v4.
+The FD is loaded at `0xA7100000` with size `0x300000`.
+
+## Device tree
+
+`EmbeddedPkg/Drivers/DtPlatformDxe` installs `FdtBlob/sm8550-meizu-21note.dtb`, the board tree
+of the mainline Linux port. The blob is compiled from GPL board sources and is therefore not
+committed; `FdtBlob/Source.txt` explains how the device repository fetches it before the build.
+
+## Verification report
+
+Nothing is verified on the device yet. Record, in this order: the FD size and module list of
+the first build, the first boot (firmware text or UniXNU menu on the panel), the firmware log
+(QR export once the Advanced Logger is integrated), the UFS read of the `rawdump` payload
+volume, and the DarwinBoot handoff.

@@ -1,0 +1,14 @@
+sm8550-meizu-21note.dtb — the board device tree blob of the Meizu 21 Note (m2468), as the
+mainline Linux port of this phone boots with. It is compiled from
+leluo123/m2468-mainline kernel/dts/sm8550-meizu-21note73.dts (GPL-2.0-only board
+sources), so it is not committed here: the UniXNU device repository fetches the blob
+pinned in its board.toml ([firmware.fdt_blob]) with its SHA-256 into this directory
+before the firmware build (scripts/fetch-m2468-fdtblob.py, a [firmware] preflight step).
+
+UEFI uses it through EmbeddedPkg/Drivers/DtPlatformDxe: the firmware installs this tree
+instead of the bootloader's own. It carries the reserved-memory map, the UFS, PCIe, QUP
+and panel wiring of m2468; the runtime memory banks of the phone are recorded in the
+UniXNU device repository (dts/m2468.dts, docs/HARDWARE.md).
+
+The UniXNU boot image carries no device tree: the Meizu ABL hands its own tree to the
+kernel and the XNU side reads the ADT generated from the device repository's DTS.

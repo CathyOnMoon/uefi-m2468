@@ -10,3 +10,6 @@ Platforms/Xiaomi/shengPkg/Include/BootResetCore.h
 
 Mu-*.*
 *:Zone.Identifier
+
+# Fetched by the UniXNU device repository before the firmware build (see Source.txt)
+Platforms/Meizu/m2468Pkg/FdtBlob/*.dtb

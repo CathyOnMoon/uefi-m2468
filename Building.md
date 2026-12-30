@@ -1,32 +1,33 @@
-# Building sheng firmware
+# Building the m2468 firmware
 
-Clone the firmware and device repositories beside UniXNU:
+Build through the UniXNU resolver with the device repository beside this checkout and the
+UniXNU checkout:
 
 ```sh
-git clone https://github.com/UniXNU/uefi-sheng.git
-git clone https://github.com/UniXNU/UniXNU-sheng.git
+git clone https://github.com/<owner>/uefi-m2468.git
+git clone https://github.com/<owner>/Meizu21Note2MacOS.git
+git clone https://github.com/UniXNU/UniXNU.git
 cd UniXNU
-./unixnu defconfig sheng_defconfig -D ../UniXNU-sheng
-./unixnu build package firmware --uefi ../uefi-sheng
+./unixnu defconfig m2468_macos_defconfig -D ../Meizu21Note2MacOS
+./unixnu build firmware --uefi ../uefi-m2468 -D ../Meizu21Note2MacOS
+./unixnu bootimg --uefi ../uefi-m2468 --ramdisk none -D ../Meizu21Note2MacOS
 ```
 
-The shared resolver selects the SM8550 and OS profiles and component sources.
-The device profile defines the firmware DSC, defines, preflight commands,
-and output path. Host requirements and input preparation are documented in
-[firmware integration](https://unixnu.com/porting/uefi-firmware).
+The resolver runs the board preflight of `board.toml` (it fetches the device tree blob into
+`Platforms/Meizu/m2468Pkg/FdtBlob/`), initializes the submodules the board lists (`Binaries`,
+`Common/Mu`, `Common/Mu_OEM_Sample`, `Silicium-ACPI`, openssl), builds BaseTools of the pinned
+`mu_basecore`, applies `Resources/MuPatches/Gic-Spurious.patch`, and runs the EDK II build with
+`Platforms/Meizu/m2468Pkg/m2468.dsc`, AARCH64, CLANGPDB and the defines of
+`board.toml [firmware.defines]`. `CLANG_BIN` needs matching `clang`, `lld-link`, `llvm-lib` and
+`llvm-rc` (Homebrew `llvm` and `lld` of the same release).
 
-The firmware embeds `UniXNU`, `UniXNUDxe`, `DarwinBoot` and the shared
-`UniXNURamDiskDxe`, with DiskIoDxe and FAT support. Keep each INF in the DSC
-and FDF. The RAM disk driver publishes the bootloader's initrd so UniXNU can
-read `EFI/UniXNU/unixnu.toml` and list the payload entries.
+Output: `Build/m2468Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd`, exactly 0x300000 bytes.
 
-Provide the selected device's payload inputs and compiled firmware FDT before packaging:
+The boot image is `gzip(BootShim + FD)` in an Android boot header v4 without ramdisk and
+without an appended device tree (`Resources/Configs/m2468.toml`: `append_dtb = false`). The
+payload is not part of it: the UniXNU device repository builds `payload.img`, a FAT volume that
+is flashed to the `rawdump` partition and found by the UniXNU menu through the firmware's UFS,
+partition and FAT drivers.
 
-```sh
-./unixnu build payload --unique-chip-id <hex> --trust-cache <file> --data-ramdisk <seed>
-./unixnu bootimg --uefi ../uefi-sheng --dtb /path/to/sheng.dtb
-```
-
-The kernel, ADT, and payload steps are documented in
-[building](https://unixnu.com/building). Firmware verification results belong
-with the selected device and configuration.
+Host requirements and the firmware integration checklist are documented in the
+[firmware integration guide](https://unixnu.com/porting/uefi-firmware).
